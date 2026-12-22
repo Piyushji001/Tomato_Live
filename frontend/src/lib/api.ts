@@ -177,6 +177,11 @@ export const api = {
     dispatches: (token: string, limit = 25) => request<{ offers: DispatchOffer[] }>(`/api/ops/dispatches?limit=${limit}`, { token }),
     orderDispatch: (token: string, orderId: string) => request<OrderDispatch>(`/api/ops/orders/${orderId}/dispatch`, { token }),
     config: (token: string) => request<OpsConfig>("/api/ops/config", { token }),
+    reset: (token: string) =>
+      request<{ ok: boolean; deleted: { orders: number; offers: number; eval_actors: number } }>("/api/ops/reset", {
+        method: "POST",
+        token,
+      }),
   },
 };
 
