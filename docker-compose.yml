@@ -1,0 +1,82 @@
+# Local stack: Postgres + Redis + API (with the dispatch worker in-process).
+#
+#   docker compose up --build                 -> http://localhost:8000/docs
+#
+# Scale-out demo (API without in-process worker + 2 dedicated worker containers):
+#   RUN_WORKER=false docker compose --profile scale up --build --scale worker=2
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://tomato:tomato@postgres:5432/tomato
+  REDIS_URL: redis://redis:6379/0
+  EVAL_ENABLED: "true"
+  SEED_DEMO_ACCOUNTS: "true"  # public test logins, see README.md
+  PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
+  JWT_SECRET: ${JWT_SECRET:-}  # empty = random per start; set it in .env to keep sessions across restarts
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: tomato
+      POSTGRES_DB: tomato
+    ports:
+      - "127.0.0.1:5432:5432"  # loopback only: Docker-published ports bypass ufw
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomato -d tomato"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      <<: *app-env
+      RUN_WORKER: ${RUN_WORKER:-true}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    profiles: ["scale"]
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *app-env
+      RUN_WORKER: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:

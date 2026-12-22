@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Test / runtime artefacts
+tests/.server-*.log
+*.log
+
+# Web app
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

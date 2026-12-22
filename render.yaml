@@ -1,0 +1,56 @@
+# Render Blueprint: New -> Blueprint -> pick this repo. Creates the API, Postgres and Key Value (Redis).
+# The web service uses the "starter" plan because free web services sleep after 15 minutes idle
+# (the evaluators' tests would hit a ~50 s cold start). Postgres / Key Value free plans are fine for the event.
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO_ACCOUNTS
+        value: "true"
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: PAYMENT_WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: RUN_WORKER
+        value: "true"
+      - key: APP_ENV
+        value: production
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: tomato-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction   # queue + offer timers must never be evicted
+    ipAllowList: []               # internal connections only
+
+databases:
+  - name: tomato-db
+    plan: free
+    region: singapore
+    databaseName: tomato
+    user: tomato

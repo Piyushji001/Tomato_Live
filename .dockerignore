@@ -1,0 +1,16 @@
+.venv
+venv
+.git
+.github
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+.pytest_cache
+tests/.server-*.log
+*.log
+ARCHITECTURE.md
+tests
+frontend/node_modules
+frontend/dist

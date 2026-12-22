@@ -1,0 +1,29 @@
+[project]
+name = "tomato-live"
+version = "1.0.0"
+description = "Order dispatch and live tracking backend"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = ["frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "BLE", "UP", "ASYNC", "SIM", "RUF"]
+ignore = [
+    "E501",    # line length is handled by `ruff format`; long string literals are left intact
+    "B008",    # FastAPI's Depends()/Query() in defaults is the framework idiom
+    "RUF001",  # en dashes and arrows in user-facing strings are intentional
+    "RUF002",
+    "RUF003",
+    "SIM105",  # contextlib.suppress is not clearer than try/except/pass for awaits
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Polling helpers in tests/scripts take an explicit timeout on purpose (they are not cancellation scopes).
+"tests/**" = ["ASYNC109"]
+"scripts/**" = ["ASYNC109"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
