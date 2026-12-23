@@ -1,7 +1,9 @@
-import { Bot, MapPinned, Play, Square } from "lucide-react";
+import { Bot, MapPinned, Play, RotateCcw, Square } from "lucide-react";
 import { useState } from "react";
-import { Button, ButtonLink, Card, EmptyState, Input, Label } from "../../components/ui";
+import { Button, ButtonLink, Card, EmptyState, ErrorNote, Input, Label } from "../../components/ui";
+import { api } from "../../lib/api";
 import type { DemoCity } from "../../lib/session";
+import { useToast } from "../../lib/toast";
 import { fleet, useFleet, type FleetSettings } from "./fleet";
 
 const LIMITS: Record<keyof FleetSettings, { min: number; max: number; label: string; unit: string }> = {
@@ -19,13 +21,62 @@ function clamp(key: keyof FleetSettings, value: number): number {
 }
 
 /** Start/stop the whole demo city on autopilot: customers order, restaurants cook, riders drive (all via the real API). */
-export function AutopilotCard({ city }: { city: DemoCity | null }) {
+export function AutopilotCard({ city, token, onReset }: { city: DemoCity | null; token: string; onReset: () => void }) {
   const state = useFleet();
+  const toast = useToast();
   const [settings, setSettings] = useState<FleetSettings>(state.settings);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<unknown>(null);
+
+  const handleReset = async () => {
+    setResetting(true);
+    setResetError(null);
+    try {
+      fleet.reset();
+      const res = await api.ops.reset(token);
+      setConfirmingReset(false);
+      onReset();
+      toast.push({
+        tone: "success",
+        title: "Simulation data reset",
+        description: `Cleared ${res.deleted.orders} orders, ${res.deleted.offers} offers and ${res.deleted.eval_actors} demo actors.`,
+      });
+    } catch (err) {
+      setResetError(err);
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  const resetBar = confirmingReset ? (
+    <div className="mb-4 rounded-lg bg-rose-50 px-3 py-2.5 text-xs text-rose-800 ring-1 ring-inset ring-rose-200">
+      <p className="font-medium">Clear all orders, offers and demo actors?</p>
+      <p className="mt-0.5 text-rose-700">Your admin login, seeded demo logins and registered accounts stay intact.</p>
+      <div className="mt-2.5 flex items-center gap-2">
+        <Button size="sm" variant="danger" loading={resetting} onClick={handleReset}>
+          Confirm reset
+        </Button>
+        <Button size="sm" variant="ghost" disabled={resetting} onClick={() => setConfirmingReset(false)}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  ) : null;
 
   if (!city) {
     return (
-      <Card title="City autopilot" icon={Bot}>
+      <Card
+        title="City autopilot"
+        icon={Bot}
+        actions={
+          <Button size="sm" variant="ghost" icon={RotateCcw} disabled={resetting} onClick={() => setConfirmingReset(true)}>
+            Reset data
+          </Button>
+        }
+      >
+        {resetBar}
+        {resetError ? <ErrorNote error={resetError} className="mb-4" /> : null}
         <EmptyState
           icon={MapPinned}
           title="No demo city"
@@ -51,17 +102,24 @@ export function AutopilotCard({ city }: { city: DemoCity | null }) {
       subtitle="Customers order, restaurants cook, riders drive: all through the real API"
       icon={Bot}
       actions={
-        state.running ? (
-          <Button size="sm" variant="danger" icon={Square} onClick={() => fleet.stop()}>
-            Stop
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="ghost" icon={RotateCcw} disabled={resetting} onClick={() => setConfirmingReset(true)}>
+            Reset
           </Button>
-        ) : (
-          <Button size="sm" icon={Play} onClick={() => fleet.start(city, settings)}>
-            Start
-          </Button>
-        )
+          {state.running ? (
+            <Button size="sm" variant="danger" icon={Square} onClick={() => fleet.stop()}>
+              Stop
+            </Button>
+          ) : (
+            <Button size="sm" icon={Play} onClick={() => fleet.start(city, settings)}>
+              Start
+            </Button>
+          )}
+        </div>
       }
     >
+      {resetBar}
+      {resetError ? <ErrorNote error={resetError} className="mb-4" /> : null}
       <div className="grid grid-cols-3 gap-3">
         {(Object.keys(LIMITS) as (keyof FleetSettings)[]).map((key) => (
           <div key={key}>

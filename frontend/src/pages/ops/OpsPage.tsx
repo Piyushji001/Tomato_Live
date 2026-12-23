@@ -31,18 +31,25 @@ function SignInGate() {
 }
 
 function Dashboard({ token, email }: { token: string; email: string }) {
-  const { city, logoutAdmin, actorById } = useSession();
+  const { city, resetCity, logoutAdmin, actorById } = useSession();
   const fleetState = useFleet();
   const cityKey = city ? cityKeyOf(city) : null;
+  const [resetNonce, setResetNonce] = useState(0);
+  const pollKey = `${token}:${resetNonce}`;
 
-  const stats = usePolling(() => api.ops.stats(token), 3000, token);
-  const invariants = usePolling(() => api.ops.invariants(token), 5000, token);
-  const riders = usePolling(() => api.ops.ridersOnline(token), 2000, token);
-  const surge = usePolling(city ? () => api.ops.surge(token, city.center) : null, 3000, `${token}:${cityKey}`);
-  const dispatches = usePolling(() => api.ops.dispatches(token, 25), 2000, token);
-  const config = usePolling(() => api.ops.config(token), 30000, token);
+  const stats = usePolling(() => api.ops.stats(token), 3000, pollKey);
+  const invariants = usePolling(() => api.ops.invariants(token), 5000, pollKey);
+  const riders = usePolling(() => api.ops.ridersOnline(token), 2000, pollKey);
+  const surge = usePolling(city ? () => api.ops.surge(token, city.center) : null, 3000, `${pollKey}:${cityKey}`);
+  const dispatches = usePolling(() => api.ops.dispatches(token, 25), 2000, pollKey);
+  const config = usePolling(() => api.ops.config(token), 30000, pollKey);
   const [explainOrderId, setExplainOrderId] = useState<string | null>(null);
   const closeExplainer = useCallback(() => setExplainOrderId(null), []);
+  const handleReset = useCallback(() => {
+    setExplainOrderId(null);
+    resetCity();
+    setResetNonce((n) => n + 1);
+  }, [resetCity]);
 
   // The autopilot drives a specific city; if that city was reset, stop driving its actors.
   useEffect(() => {
@@ -113,7 +120,7 @@ function Dashboard({ token, email }: { token: string; email: string }) {
         <div className="min-w-0 space-y-6">
           <SafetyCard invariants={invariants.data} error={invariants.error} />
           {city && <SurgeCard surge={surge.data} error={surge.error} areaName={city.name} threshold={config.data?.surge.threshold} />}
-          <AutopilotCard city={city} />
+          <AutopilotCard city={city} token={token} onReset={handleReset} />
         </div>
       </div>
 

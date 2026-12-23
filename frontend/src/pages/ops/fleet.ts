@@ -86,6 +86,20 @@ class FleetManager {
     this.flush();
   }
 
+  reset(): void {
+    this.stop();
+    this.seenSimLog.clear();
+    this.state = {
+      cityKey: null,
+      running: false,
+      settings: this.state.settings,
+      ordersPlaced: 0,
+      riders: [],
+      log: [],
+    };
+    this.flush();
+  }
+
   private pushLog(log: FleetLogLine[], lines: FleetLogLine[]): FleetLogLine[] {
     return [...lines, ...log].slice(0, LOG_LIMIT);
   }

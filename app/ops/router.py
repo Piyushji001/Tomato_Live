@@ -11,9 +11,11 @@ from fastapi import APIRouter, Depends, Query
 from app import db, redis_client
 from app.common import from_epoch_ms, is_uuid, iso, utcnow
 from app.config import settings
+from app.dispatch.queue import ensure_group
 from app.dispatch.surge import surge_snapshot
 from app.errors import AppError, error_responses
 from app.eval.invariants import check_invariants
+from app.eval.router import require_eval_enabled
 from app.ratelimit import rate_limit
 from app.redis_client import Keys
 from app.security import Principal, require_roles
@@ -241,4 +243,45 @@ async def ops_config(_: Principal = Depends(admin_only)) -> dict[str, Any]:
         },
         "eta_model": {"rider_speed_kmph": settings.rider_speed_kmph, "road_factor": settings.road_factor},
         "ai_support_provider": settings.llm_provider,
+    }
+
+
+@router.post(
+    "/reset",
+    summary="Clear all orders, offers, webhook/idempotency records and eval actors (requires EVAL_ENABLED=true)",
+    dependencies=[Depends(require_eval_enabled)],
+    responses=error_responses(404),
+)
+async def reset_simulation(_: Principal = Depends(admin_only)) -> dict[str, Any]:
+    """Reset runtime simulation state while keeping admin, demo and registered accounts intact."""
+    async with db.pool().acquire() as conn, conn.transaction():
+        await conn.execute("DELETE FROM idempotency_keys")
+        offers_deleted = await conn.fetchval("SELECT count(*) FROM dispatch_offers")
+        orders_deleted = int((await conn.execute("DELETE FROM orders")).split()[-1])
+        await conn.execute("DELETE FROM webhook_events")
+        actors_deleted = int((await conn.execute("DELETE FROM users WHERE email IS NULL")).split()[-1])
+        await conn.execute("UPDATE riders SET slots_used = 0, last_lat = NULL, last_lng = NULL, last_seen_at = NULL")
+
+    r = redis_client.client()
+    keys_to_delete = [
+        Keys.RIDERS_GEO,
+        Keys.RIDERS_LASTSEEN,
+        Keys.RIDERS_DIRTY,
+        Keys.OFFER_TIMEOUTS,
+        Keys.DISPATCH_STREAM,
+    ]
+    for pattern in ("rider:*:loc", "rider:*:orders", "order:*:track"):
+        async for key in r.scan_iter(match=pattern):
+            keys_to_delete.append(key)
+    if keys_to_delete:
+        await r.delete(*keys_to_delete)
+    await ensure_group()
+
+    return {
+        "ok": True,
+        "deleted": {
+            "orders": orders_deleted,
+            "offers": int(offers_deleted),
+            "eval_actors": actors_deleted,
+        },
     }

@@ -4,7 +4,7 @@ A backend (plus a web app to drive it) for a food-delivery city doing **50,000 o
 offered it within seconds, nobody can double-book an order or overload a rider, and customers watch the rider
 move live with an updating ETA.
 
-**Live demo:** https://YOUR-LIVE-URL · **API docs:** https://YOUR-LIVE-URL/docs · **Design:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
+**Live demo:** https://tomato.piyushsharma.engineer · **API docs:** https://tomato.piyushsharma.engineer/docs · **Design:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 
 **Contents:** [Try it](#try-it-in-two-minutes) · [Test logins](#test-logins) · [Feature status](#feature-status) ·
 [How it works](#how-it-works) · [API](#api-contract) · [Setup](#run-locally) · [Tests](#tests) · [Deploy](#deploy) ·
@@ -259,7 +259,7 @@ timing out after 30s and moving to the next rider).
 
 ```bash
 python scripts/simulate.py --base-url http://localhost:8000 --riders 100 --orders 200
-python scripts/simulate.py --base-url https://<your-app> --riders 100 --orders 300 --duration-seconds 120   # evaluator scenario
+python scripts/simulate.py --base-url https://tomato.piyushsharma.engineer --riders 100 --orders 300 --duration-seconds 120   # evaluator scenario
 python scripts/race_check.py --base-url http://localhost:8000
 ```
 The simulator creates actors through `/api/eval/actors`, moves 100 riders (pinging every 5s), places orders with

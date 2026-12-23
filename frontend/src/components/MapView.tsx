@@ -141,9 +141,8 @@ export function MapView({
     <div className={`isolate overflow-hidden rounded-xl ring-1 ring-slate-200 ${className}`}>
       <MapContainer center={[start.lat, start.lng]} zoom={14} scrollWheelZoom className="size-full bg-slate-100">
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-          subdomains="abcd"
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           maxZoom={19}
         />
         {routes.map((r, i) => (

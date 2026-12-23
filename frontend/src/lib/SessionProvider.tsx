@@ -84,7 +84,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return city;
   }, []);
 
-  const resetCity = useCallback(() => setState((s) => ({ ...s, city: null, selected: {} })), []);
+  const resetCity = useCallback(() => setState((s) => ({ ...s, city: null, selected: {}, orderOwners: {} })), []);
 
   const loginAdmin = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password);
