@@ -171,7 +171,7 @@ export function NeedsActor({ role, children }: { role: "customer" | "restaurant"
       <EmptyState
         icon={MapPinned}
         title={`Sign in as a ${ROLE_NOUN[role]}`}
-        description="Sign in or create an account, or spin up a demo city with ready-made accounts (demo mode, needs EVAL_ENABLED on the server)."
+        description="Sign in or create an account, or spin up a demo city with ready-made accounts."
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <ButtonLink to={`/login?role=${role}`} variant="primary">
