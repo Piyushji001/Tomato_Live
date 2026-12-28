@@ -60,7 +60,7 @@ function CitySetup() {
   return (
     <Card
       title="Create a demo city"
-      subtitle="Demo mode: ready-made riders, restaurants and customers, created through POST /api/eval/actors."
+      subtitle="Ready-made riders, restaurants and customers to test the full dispatch flow."
       icon={MapPinned}
     >
       <form onSubmit={submit} className="space-y-4">
@@ -85,9 +85,9 @@ function CitySetup() {
           Create demo city
         </Button>
         <p className="text-xs text-slate-500">
-          Needs <code className="rounded bg-slate-100 px-1">EVAL_ENABLED=true</code> on the server. Without it,{" "}
+          Prefer your own profile?{" "}
           <Link to="/login" className="font-medium text-brand-600 hover:underline">
-            use your own accounts
+            Sign in or register
           </Link>
           .
         </p>
